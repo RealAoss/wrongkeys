@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wrongkeys"
+version = "0.1.0"
+description = "Detect and repair text typed with the wrong keyboard layout (English with Arabic, Hebrew, Russian, Ukrainian, Greek)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "wrongkeys contributors" }]
+keywords = ["keyboard", "layout", "arabic", "hebrew", "russian", "ukrainian", "greek", "transliteration"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/RealAoss/wrongkeys"
+Issues = "https://github.com/RealAoss/wrongkeys/issues"
+
+[project.scripts]
+wrongkeys = "wrongkeys.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
