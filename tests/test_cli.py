@@ -46,6 +46,16 @@ class CliTests(unittest.TestCase):
     def test_fix_stdin_without_trailing_newline(self):
         self.assertEqual(run(["fix"], stdin="akuo guko"), (0, "שלום עולם\n"))
 
+    def test_fix_stdin_with_byte_order_mark(self):
+        # 0.1.1: a BOM that reached the text (stream not reconfigurable) is dropped too.
+        self.assertEqual(run(["fix"], stdin="﻿ghbdtn vbh\n"), (0, "привет мир\n"))
+
+    def test_detect_stdin_with_byte_order_mark(self):
+        code, out = run(["detect", "--json"], stdin="﻿ghbdtn vbh\n")
+        data = json.loads(out)
+        self.assertTrue(data["mistyped"])
+        self.assertEqual(data["repaired"], "привет мир")
+
     def test_convert(self):
         self.assertEqual(run(["convert", "--from", "en", "--to", "ar", "hgsghl ugd;l"]), (0, "السلام عليكم\n"))
         self.assertEqual(run(["convert", "--from", "ru", "--to", "en", "привет"]), (0, "ghbdtn\n"))
@@ -124,6 +134,31 @@ class SubprocessTests(unittest.TestCase):
 
     def test_utf8_input_through_a_pipe(self):
         result = self._run(["fix"], data="руддщ цщкдв\n".encode("utf-8"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.decode("utf-8").strip(), "hello world")
+
+    def test_utf8_bom_on_stdin_is_removed(self):
+        # 0.1.1: bytes EF BB BF before the text used to block the repair.
+        result = self._run(["fix"], data=b"\xef\xbb\xbf" + b"ghbdtn vbh\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(result.stdout.startswith(b"\xef\xbb\xbf"), result.stdout)
+        self.assertEqual(result.stdout.decode("utf-8").strip(), "привет мир")
+
+    def test_utf8_bom_on_stdin_with_correct_text(self):
+        result = self._run(["fix"], data=b"\xef\xbb\xbfhello world\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.decode("utf-8").strip(), "hello world")
+        self.assertNotIn("﻿", result.stdout.decode("utf-8"))
+
+    def test_utf8_bom_from_a_file_on_stdin(self):
+        # A file saved "UTF-8 with BOM" (Notepad, PowerShell) redirected into the CLI.
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "input.txt")
+            with open(path, "w", encoding="utf-8-sig") as handle:
+                handle.write("руддщ цщкдв\n")
+            with open(path, "rb") as handle:
+                result = self._run(["fix"], data=handle.read())
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.decode("utf-8").strip(), "hello world")
 

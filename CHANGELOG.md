@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.1 - 2026-11-29
+
+Bug fixes.
+
+- Command line: a UTF-8 byte order mark at the start of standard input
+  (bytes `EF BB BF`, as written by Notepad and PowerShell) is now removed.
+  Before, it stuck to the first word and blocked the repair, so
+  `ghbdtn vbh` came back unchanged instead of `привет мир`. Output still
+  never gets a byte order mark.
+- `fix()` no longer remaps internationalised URLs and domains. Only ASCII
+  tokens used to be protected, so `руддщ цщкдв яндекс.рф` became
+  `hello world zyltrc/ha`. Now a non-ASCII token is left alone when it is a
+  URL with a scheme, starts with `www.`, or is a domain (optionally with a
+  path, or an e-mail address at one) whose last label is a known
+  top-level domain: an ASCII one or an internationalised one such as `.рф`,
+  `.укр`, `.срб`, `.ελ`, `.ישראל`, `.السعودية`, `.امارات`, `.مصر`. Text
+  that merely contains a period is still repaired (`,f,eirf` -> `бабушка`,
+  `руддщ.цщкдв` -> `hello/world`).
+- README: the list of tokens that are never changed now says exactly what
+  is protected (digits, handles and code-like tokens only for ASCII tokens).
+
+Benchmark numbers (development and blind set) are unchanged by these fixes.
+
 ## 0.1.0 - 2026-11-24
 
 First version.

@@ -60,6 +60,29 @@ _DOMAIN_RE = re.compile(
     r"^[a-z0-9_\-]{2,}(?:\.[a-z0-9_\-]+)*\.(?:%s)(?:[/:?#]\S*)?$" % "|".join(_TLDS + _EXTENSIONS), re.IGNORECASE
 )
 _EMAIL_RE = re.compile(r"^[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+$", re.ASCII)
+# Internationalised top-level domains (in their native script) for the
+# scripts the package handles, plus a few common ones elsewhere.  A
+# non-ASCII token counts as a domain only if it ends in one of these or in
+# an ASCII TLD from ``_TLDS``; file extensions do not count for such tokens.
+_IDN_TLDS = (
+    # Cyrillic
+    "рф рус москва онлайн сайт орг ком дети укр срб бел бг мкд мон қаз ею "
+    # Greek
+    "ελ ευ "
+    # Hebrew
+    "ישראל קום "
+    # Arabic script
+    "السعودية امارات مصر الاردن فلسطين المغرب الجزائر تونس قطر عمان البحرين سورية "
+    "عراق السودان ليبيا يمن موريتانيا بھارت ایران پاکستان كوم شبكة موقع "
+    # CJK and others
+    "中国 中國 香港 台湾 台灣 新加坡 公司 网络 在线 한국 みんな コム ไทย"
+).split()
+_LABEL = r"[^\W_](?:[^\W_]|-)*"  # letters and digits of any script, inner hyphens
+_IDN_DOMAIN_RE = re.compile(
+    r"^[^\W_](?:[^\W_]|-)+(?:\.%s)*\.(?:%s)(?:[/:?#]\S*)?$" % (_LABEL, "|".join(map(re.escape, _IDN_TLDS + _TLDS))),
+    re.IGNORECASE,
+)
+_IDN_EMAIL_RE = re.compile(r"^[\w.+\-]+@(\S+)$")
 _HANDLE_RE = re.compile(r"^[@#][A-Za-z0-9_]+$")
 _CODE_RE = re.compile(
     r"_|=|\\|\(\)|\{\}|->|::|\|\||</|/>|[A-Za-z0-9]\(|^--?[A-Za-z]|^[A-Za-z]:[\\/]|^~/|^\.{1,2}/|/[\w.\-]+/"
@@ -110,10 +133,17 @@ class _Token:
 def is_protected(token: str) -> bool:
     """True for tokens that are never remapped: URLs, e-mail addresses,
     @handles and #tags, anything containing a digit, and things that look
-    like code.  Only ASCII tokens are ever protected."""
-    if not token.isascii():
-        return False
+    like code.
+
+    Tokens with non-ASCII characters are protected only when they look like
+    a web address: a URL with a scheme, a ``www.`` address, a domain such as
+    ``яндекс.рф`` whose last label is a known top-level domain (in any
+    script, see ``_IDN_TLDS``, or ASCII), or an e-mail address at such a
+    domain.  Mistyped text that merely contains a period (``ю`` on the
+    Russian layout is the ``.`` key) is not protected."""
     core = token.rstrip(_TRAILING).lstrip(_LEADING) or token
+    if not token.isascii():
+        return bool(_URL_RE.match(core) or _is_idn_domain(core))
     has_alpha = any(ch.isalpha() for ch in token)
     has_digit = any(ch.isdigit() for ch in token)
     if has_digit:
@@ -125,6 +155,14 @@ def is_protected(token: str) -> bool:
     if _HANDLE_RE.match(core):
         return True
     return bool(_CODE_RE.search(token))
+
+
+def _is_idn_domain(core: str) -> bool:
+    """Domain (optionally with a path) or e-mail address with a known TLD."""
+    if _IDN_DOMAIN_RE.match(core):
+        return True
+    email = _IDN_EMAIL_RE.match(core)
+    return bool(email and "/" not in email.group(1) and _IDN_DOMAIN_RE.match(email.group(1)))
 
 
 def _split(text: str) -> list[_Token]:
@@ -359,8 +397,9 @@ def fix(text: str) -> str:
     """Repair the parts of ``text`` that were typed on the wrong layout.
 
     Works token by token with context, line by line, so a sentence that is
-    half right and half mistyped is handled.  URLs, e-mail addresses,
-    @handles, numbers and code spans are never changed.  Text that already
+    half right and half mistyped is handled.  Code spans and the tokens
+    :func:`is_protected` accepts (URLs, domains, e-mail addresses, and for
+    ASCII tokens also handles, numbers and code) are never changed.  Text that already
     looks right is returned unchanged; so is text the models are unsure about.
     """
     if not text or text.isspace():

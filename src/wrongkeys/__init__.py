@@ -4,7 +4,7 @@ from .convert import conversions, convert
 from .engine import Guess, detect, fix, is_protected
 from .layouts import LAYOUTS, Layout, get_layout
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "convert",

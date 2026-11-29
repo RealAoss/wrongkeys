@@ -13,12 +13,16 @@ from .layouts import LAYOUTS
 
 
 def _utf8_streams() -> None:
-    """Make stdin/stdout/stderr UTF-8 so non-Latin text survives Windows pipes."""
-    for stream in (sys.stdin, sys.stdout, sys.stderr):
+    """Make stdin/stdout/stderr UTF-8 so non-Latin text survives Windows pipes.
+
+    Standard input is decoded as ``utf-8-sig``, so a leading byte order mark
+    (as written by Notepad and PowerShell) is dropped.  Output never gets one.
+    """
+    for stream, encoding in ((sys.stdin, "utf-8-sig"), (sys.stdout, "utf-8"), (sys.stderr, "utf-8")):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
             try:
-                reconfigure(encoding="utf-8", errors="replace")
+                reconfigure(encoding=encoding, errors="replace")
             except (ValueError, OSError):
                 pass
 
@@ -27,7 +31,9 @@ def _read_text(args: argparse.Namespace) -> tuple[str, bool]:
     """Return (text, came_from_stdin)."""
     if args.text:
         return " ".join(args.text), False
-    return sys.stdin.read(), True
+    text = sys.stdin.read()
+    # Also covers a stream that could not be reconfigured (or was already decoded).
+    return text.removeprefix("﻿"), True
 
 
 def _emit(text: str, from_stdin: bool) -> None:

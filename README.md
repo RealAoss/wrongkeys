@@ -136,9 +136,18 @@ with context, one line at a time.
 'for i in range(10): print(i)'
 ```
 
-URLs, e-mail addresses, `@handles`, `#tags`, anything containing a digit,
-code spans in backticks, fenced code blocks and tokens that look like code
-(`snake_case`, `f(x)`, `a=b`, `--flag`, paths) are never changed.
+These are never changed: URLs that start with a scheme (`https://`) or
+`www.`; domain names (two or more characters before the first dot), with
+or without a path, whose last label is a known
+top-level domain, either ASCII (`.com`, `.ru`, ...) or internationalised in
+any script (`яндекс.рф`, `.укр`, `.срб`, `.ελ`, `.ישראל`, `.السعودية`,
+`.امارات`, `.مصر`, ...; the list is `_IDN_TLDS` in `engine.py`); e-mail
+addresses (non-ASCII ones only at such a domain); code spans in backticks
+and fenced code blocks. Among tokens written in ASCII, the following are
+never changed as well: `@handles`, `#tags`, anything containing a digit,
+file names with a common extension (`main.py`) and tokens that look like
+code (`snake_case`, `f(x)`, `a=b`, `--flag`, paths). A domain whose
+top-level domain is not on the lists is treated like any other word.
 
 ## Command line
 
@@ -165,7 +174,9 @@ ar  Arabic (101, Windows)  [unshifted sure; shifted layer moderately sure]
 
 `fix`, `convert` and `detect` read standard input when no text is given.
 Input and output are always UTF-8, also on Windows, so the tool can be used
-in pipes there. `python -m wrongkeys` works the same way as the `wrongkeys`
+in pipes there. A UTF-8 byte order mark at the start of standard input (as
+saved by Notepad or PowerShell) is dropped; output never has one.
+`python -m wrongkeys` works the same way as the `wrongkeys`
 command.
 
 ## How detection works
@@ -357,7 +368,8 @@ uncertain as the layout section says.
   `high` typed on the Arabic layout; `μετα` is Greek and also `meta`. Such
   text is left as it is.
 - **Protected tokens can hide real words.** A mistyped word that happens to
-  look like a file name or domain (`something.py`), starts with `@` or `#`
+  look like a file name or domain (`something.py`; `ищщл.рф`, which is
+  `book/ha` typed on the Russian layout), starts with `@` or `#`
   (the Russian opening quote and `№` are on those keys), or contains a digit
   is left alone. A pair of backticks that starts one word and ends another
   is taken for a code span, although the backtick key is a letter on the

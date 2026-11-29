@@ -198,6 +198,53 @@ class ProtectedTokenTests(unittest.TestCase):
                 self.assertFalse(is_protected(token))
 
 
+class InternationalDomainTests(unittest.TestCase):
+    """0.1.1: URLs and domains in any script are protected (they used to be remapped)."""
+
+    IDN_TOKENS = (
+        "яндекс.рф", "пример.рф/путь", "яндекс.рф.", "(яндекс.рф)", "https://пример.рф", "http://bücher.de/x",
+        "www.пример.рф", "www.bücher.de", "приклад.укр", "пример.срб", "пример.москва", "bücher.de",
+        "παράδειγμα.ελ", "דוגמה.ישראל", "مثال.السعودية", "موقع.امارات", "مثال.مصر", "иван@почта.рф",
+        "почта.ru",
+    )
+
+    def test_idn_tokens_are_protected(self):
+        for token in self.IDN_TOKENS:
+            with self.subTest(token=token):
+                self.assertTrue(is_protected(token))
+
+    def test_reported_case(self):
+        self.assertEqual(fix("руддщ цщкдв яндекс.рф"), "hello world яндекс.рф")
+
+    def test_idn_domains_survive_inside_a_mistyped_sentence(self):
+        for token in ("яндекс.рф", "пример.рф/путь", "https://пример.рф", "www.пример.рф", "приклад.укр",
+                      "παράδειγμα.ελ", "דוגמה.ישראל", "مثال.السعودية", "موقع.امارات", "مثال.مصر"):
+            with self.subTest(token=token):
+                self.assertEqual(fix("руддщ цщкдв " + token), "hello world " + token)
+
+    def test_text_with_a_period_is_not_protected(self):
+        # Not domains: no known TLD after the last period, or a file extension
+        # (extensions count only for ASCII tokens).
+        for token in ("руддщ.цщкдв", "фтв.щк", "привет.", "т.е.", "ε.γ.", "שלום.עולם", "user@пример",
+                      "пример.py", "пример.txt", "привет.мир", "ццц"):
+            with self.subTest(token=token):
+                self.assertFalse(is_protected(token))
+
+    def test_mistyped_russian_with_period_and_comma_keys_is_still_repaired(self):
+        # On the Russian layout "ю" is the "." key and "б" is the "," key.
+        self.assertEqual(fix(",f,eirf"), "бабушка")
+        self.assertEqual(fix("z k.,k. nt,z"), "я люблю тебя")
+        # A trailing "." is ambiguous (full stop or "ю"); only require that the word is repaired.
+        self.assertTrue(fix("ghbdtn. rfr ltkf").startswith("привет"))
+        self.assertTrue(fix("ghbdtn. rfr ltkf").endswith(" как дела"))
+        self.assertTrue(fix("ghbdtn.").startswith("привет"))
+
+    def test_mistyped_english_with_slash_key_is_still_repaired(self):
+        # On the Russian layout "." is the "/" key.
+        self.assertEqual(fix("руддщ.цщкдв"), "hello/world")
+        self.assertEqual(fix("руддщ цщкдв фтв.щк"), "hello world and/or")
+
+
 class ModelTests(unittest.TestCase):
     def test_real_words_score_higher_than_remapped_noise(self):
         pairs = [("en", "keyboard", "ru", "лунищфкв"), ("ru", "клавиатура", "en", "rkfdbfnehf"),
