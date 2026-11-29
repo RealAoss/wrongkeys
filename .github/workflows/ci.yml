@@ -19,3 +19,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Install and run from outside the source tree
+        shell: bash
+        run: |
+          python -m pip install .
+          cd "$RUNNER_TEMP"
+          python -c "import wrongkeys; assert 'site-packages' in wrongkeys.__file__, wrongkeys.__file__; print(wrongkeys.__version__)"
+          wrongkeys --help > /dev/null
+          wrongkeys --version
