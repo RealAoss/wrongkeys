@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wrongkeys - fix text typed on the wrong keyboard layout</title>
+<meta name="description" content="Type hgsghl ugd;l and get السلام عليكم. Repairs text typed with the wrong keyboard layout: Arabic, Hebrew, Russian, Ukrainian, Greek and English. Runs in your browser.">
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1d2a2c; --muted:#6a7577; --line:#e3ded3; --accent:#2f5bb7;
+          --good:#0f766e; --mid:#b7791f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12161d; --card:#1a202a; --ink:#e8eaee; --muted:#98a1ad; --line:#2b3442; --accent:#7ea3f0;
+            --good:#3fc1b4; --mid:#e0b25a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font: 16px/1.5 system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -.01em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  label { display:block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  textarea { width:100%; font: inherit; font-size: 20px; padding: 10px 12px; color: var(--ink); resize: vertical;
+             background: var(--bg); border: 1px solid var(--line); border-radius: 10px; min-height: 84px; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0 0; }
+  .chips button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+                  background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .chips button:hover { border-color: var(--accent); color: var(--accent); }
+  #out { margin-top: 20px; min-height: 120px; }
+  .fixed { font-size: 26px; line-height: 1.4; padding: 12px 14px; border-radius: 10px; background: var(--bg);
+           border: 1px solid var(--line); min-height: 58px; word-break: break-word; }
+  .row { display:flex; align-items:center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .tag { font-size: 13px; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; }
+  .copy { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+          background: var(--accent); color: #fff; border: 0; }
+  .note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .muted { color: var(--muted); }
+  footer { margin-top: 24px; color: var(--muted); font-size: 14px; }
+  a { color: var(--accent); }
+  code { font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>wrong</span>keys</h1>
+  <p class="sub">Typed with the wrong keyboard layout? Paste it here. &nbsp;·&nbsp; <span dir="rtl" lang="ar">كتبت واللغة غلط؟ الصقه هون.</span></p>
+
+  <div class="card">
+    <label for="t">Text as typed &nbsp;·&nbsp; النص كما كُتب</label>
+    <textarea id="t" dir="auto" autocomplete="off" spellcheck="false">hgsghl ugd;l</textarea>
+    <div class="chips" id="chips"></div>
+    <div id="out"><p class="muted">Loading Python in your browser (first visit takes a few seconds)…</p></div>
+  </div>
+
+  <footer>
+    Everything runs locally in this page: the real <a href="https://github.com/RealAoss/wrongkeys">wrongkeys</a> Python library, compiled to WebAssembly with Pyodide. Nothing you type leaves your browser.
+    Layouts: Arabic, Hebrew, Russian, Ukrainian, Greek and English (US). &nbsp;<code>pip install wrongkeys</code>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const EXAMPLES = ["hgsghl ugd;l ;dt phg;", "اثممخ صخقمي", "ghbdtn vbh", "akuo", "יקךךם", "Ыщккн", "Ltrf,hm", "Hello world"];
+const FILES = ["__init__", "convert", "engine", "layouts", "models",
+               "data/__init__", "data/ar", "data/el", "data/en", "data/he", "data/ru", "data/uk"];
+const LANG = { ar: "Arabic · عربي", he: "Hebrew · עברית", ru: "Russian · Русский", uk: "Ukrainian · Українська",
+               el: "Greek · Ελληνικά", en: "English" };
+const $ = id => document.getElementById(id);
+const name = c => LANG[c] || (c ? c : "no clear language");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let guess = null;
+
+EXAMPLES.forEach(x => {
+  const b = document.createElement("button");
+  b.textContent = x;
+  b.onclick = () => { $("t").value = x; render(); };
+  $("chips").appendChild(b);
+});
+
+function render() {
+  if (!guess) return;
+  const text = $("t").value;
+  if (!text.trim()) { $("out").innerHTML = `<p class="muted">Type or paste some text.</p>`; return; }
+  const g = JSON.parse(guess(text));
+  const pct = Math.round(g.confidence * 100);
+  let status;
+  if (g.mistyped) {
+    status = `<span class="tag" style="color:var(--good)">Typed on ${esc(name(g.typed_layout))} keys, meant ${esc(name(g.language))}</span>
+              <span class="muted">confidence ${pct}%</span>`;
+  } else {
+    status = `<span class="tag" style="color:var(--mid)">Looks right already: left unchanged</span>
+              <span class="muted">${esc(name(g.language))}</span>`;
+  }
+  $("out").innerHTML =
+    `<label>Repaired &nbsp;·&nbsp; بعد التصحيح</label>
+     <div class="fixed" dir="auto" id="fixed">${esc(g.repaired)}</div>
+     <div class="row">${status} <button class="copy" id="copy">Copy</button></div>`;
+  $("copy").onclick = () => navigator.clipboard.writeText(g.repaired).then(() => { $("copy").textContent = "Copied"; });
+}
+
+(async () => {
+  try {
+    const py = await loadPyodide();
+    py.FS.mkdirTree("/lib/wrongkeys/data");
+    await Promise.all(FILES.map(async f => {
+      const res = await fetch(`../src/wrongkeys/${f}.py`);
+      if (!res.ok) throw new Error(`cannot load ${f}.py (${res.status})`);
+      py.FS.writeFile(`/lib/wrongkeys/${f}.py`, await res.text());
+    }));
+    py.runPython(`
+import sys, json, dataclasses
+sys.path.insert(0, "/lib")
+import wrongkeys
+def _guess(text):
+    g = wrongkeys.detect(text)
+    return json.dumps({"mistyped": g.mistyped, "language": g.language, "typed_layout": g.typed_layout,
+                       "repaired": g.repaired, "confidence": g.confidence}, ensure_ascii=False)
+`);
+    guess = py.globals.get("_guess");
+    $("t").oninput = render;
+    render();
+  } catch (e) {
+    $("out").innerHTML = `<p class="note">Could not start the demo: ${esc(String(e))}. Serve the repository root over HTTP (e.g. <code>python -m http.server</code>) and open <code>/demo/</code>.</p>`;
+  }
+})();
+</script>
+</body>
+</html>
