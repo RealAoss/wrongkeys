@@ -87,8 +87,8 @@ _HANDLE_RE = re.compile(r"^[@#][A-Za-z0-9_]+$")
 _CODE_RE = re.compile(
     r"_|=|\\|\(\)|\{\}|->|::|\|\||</|/>|[A-Za-z0-9]\(|^--?[A-Za-z]|^[A-Za-z]:[\\/]|^~/|^\.{1,2}/|/[\w.\-]+/"
 )
-_TRAILING = ".,;:!?)]}\"'"
-_LEADING = "([{\"'"
+_TRAILING = ".,;:!?)]}>\"'"
+_LEADING = "([{<\"'"  # <ceo@abc.de> is an address in angle brackets
 # Inline code: `...` or a fenced block.  The opening backtick must start a
 # word and the closing one must end a word, because on several layouts the
 # backtick key is a letter (Russian ё, Arabic ذ).
@@ -410,8 +410,10 @@ def fix(text: str) -> str:
         if line.count("```") % 2 == 1:
             fenced = not fenced
             out_lines.append(line)
-        elif fenced or "```" in line:
+        elif fenced:
             out_lines.append(line)
+        # a line with ```...``` opened and closed on it is repaired around
+        # the span, which _SPAN_RE protects
         else:
             out_lines.append(_fix_line(line))
     return "\n".join(out_lines)

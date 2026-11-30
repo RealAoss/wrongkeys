@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3 - 2026-11-30
+
+Bug fixes.
+
+- An e-mail address or URL in angle brackets (`<ceo@abc.de>`) is protected
+  like one in parentheses. It could be remapped together with the mistyped
+  words around it.
+- A line with a ```` ``` ```` span that opens and closes on the same line is
+  repaired around the span. The whole line was left unchanged.
+- Package metadata lists Python 3.10 to 3.14 and links the browser demo; CI
+  tests all five versions. Benchmark results are unchanged.
+
 ## 0.1.2 - 2026-11-30
 
 Published on PyPI: `pip install wrongkeys`. No code changes; this release adds the

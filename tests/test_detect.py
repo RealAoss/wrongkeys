@@ -245,6 +245,20 @@ class InternationalDomainTests(unittest.TestCase):
         self.assertEqual(fix("руддщ цщкдв фтв.щк"), "hello world and/or")
 
 
+class Regressions013Tests(unittest.TestCase):
+    def test_address_in_angle_brackets_is_kept(self):
+        self.assertTrue(is_protected("<ceo@abc.de>"))
+        self.assertEqual(fix("yfgbib vyt yf <ceo@abc.de> gj;fkeqcnf"),
+                         "\u043d\u0430\u043f\u0438\u0448\u0438 \u043c\u043d\u0435 \u043d\u0430 <ceo@abc.de> "
+                         "\u043f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430")
+
+    def test_line_with_a_closed_triple_backtick_span_is_repaired(self):
+        self.assertEqual(fix("pfgecnb ```git status``` gj;fkeqcnf"),
+                         "\u0437\u0430\u043f\u0443\u0441\u0442\u0438 ```git status``` "
+                         "\u043f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430")
+        self.assertEqual(fix("```\nghbdtn\n```"), "```\nghbdtn\n```")
+
+
 class ModelTests(unittest.TestCase):
     def test_real_words_score_higher_than_remapped_noise(self):
         pairs = [("en", "keyboard", "ru", "лунищфкв"), ("ru", "клавиатура", "en", "rkfdbfnehf"),
