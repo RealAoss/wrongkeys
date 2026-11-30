@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4 - 2026-11-30
+
+Bug fix.
+
+- A time, date or decimal number inside a mistyped run is repaired with the
+  words around it: `Ьууештп фе 10Ж30` becomes `Meeting at 10:30`, and
+  `12ю50` becomes `12.50`. It was left as `10Ж30`. Such a number never counts
+  as evidence on its own, so `10Ж30` alone, or next to text meant in Russian,
+  stays as typed. Greek is not covered: there the `:` key is a dead key.
+  Benchmark results are unchanged.
+
 ## 0.1.3 - 2026-11-30
 
 Bug fixes.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wrongkeys"
-version = "0.1.3"
+version = "0.1.4"
 description = "Detect and repair text typed with the wrong keyboard layout (English with Arabic, Hebrew, Russian, Ukrainian, Greek)."
 readme = "README.md"
 requires-python = ">=3.10"

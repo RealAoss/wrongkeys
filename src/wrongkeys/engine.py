@@ -190,6 +190,14 @@ def _has_letter_of(code: str, text: str) -> bool:
     return any(ch in language.letters and ch != "'" for ch in language.normalize(text))
 
 
+_NUMBER_LIKE_RE = re.compile(r"^\d+(?:[:.,/\-]\d+)+[.,;:!?)]*$")
+
+
+def _is_number_like(text: str, candidate: str) -> bool:
+    """A word token with digits whose remap is a time, date or decimal number."""
+    return any(ch.isdigit() for ch in text) and bool(_NUMBER_LIKE_RE.match(candidate))
+
+
 @lru_cache(maxsize=20000)
 def _evaluate(text: str) -> tuple[float, str | None, dict]:
     """Evidence for one word token: score as written, and each remap option."""
@@ -221,7 +229,12 @@ def _evaluate(text: str) -> tuple[float, str | None, dict]:
             rank = result.score + (SINGLE_KEY_PRIOR if index == 0 else 0.0)
             if best is None or rank > best_rank:
                 best, best_rank = (candidate, result), rank
-        if best is None or best[1].letters == 0:
+        if best is None:
+            continue
+        if best[1].letters == 0 and not _is_number_like(text, best[0]):
+            # A remap without letters is kept only for a number such as a
+            # time typed with a letter key in place of ":" (10Ж30 -> 10:30);
+            # it rides along with its neighbours and is never evidence.
             continue
         if not has_alpha and best[1].letters != len(target.normalize(best[0])):
             # Pure punctuation such as "," is a candidate only if every key is a letter in the target.

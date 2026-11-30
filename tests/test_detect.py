@@ -258,6 +258,15 @@ class Regressions013Tests(unittest.TestCase):
                          "\u043f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430")
         self.assertEqual(fix("```\nghbdtn\n```"), "```\nghbdtn\n```")
 
+    def test_time_and_decimal_inside_a_mistyped_run(self):
+        for lang in ("ru", "he", "ar"):
+            with self.subTest(lang=lang):
+                self.assertEqual(fix(convert("Meeting at 10:30 in room 5", "en", lang)), "Meeting at 10:30 in room 5")
+                self.assertEqual(fix(convert("The price is 12.50 dollars", "en", lang)), "The price is 12.50 dollars")
+        # alone, or among text that is meant in Russian, it is left as typed
+        self.assertEqual(fix("10\u041630"), "10\u041630")
+        self.assertEqual(fix("ghbdtn 10\u041630"), "\u043f\u0440\u0438\u0432\u0435\u0442 10\u041630")
+
 
 class ModelTests(unittest.TestCase):
     def test_real_words_score_higher_than_remapped_noise(self):
