@@ -92,11 +92,10 @@ class ReadmeTests(unittest.TestCase):
                     actual = actual[:len(expected)]
                 self.assertEqual(actual, expected)
 
-    def test_readme_makes_no_pypi_claim_and_has_install_line(self):
+    def test_readme_has_the_pypi_install_line(self):
         with open(README, encoding="utf-8") as handle:
             text = handle.read()
-        self.assertIn("pip install git+https://github.com/RealAoss/wrongkeys", text)
-        self.assertNotIn("pip install wrongkeys", text)
+        self.assertIn("pip install wrongkeys", text)   # published on PyPI since 0.1.2
 
 
 if __name__ == "__main__":

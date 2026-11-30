@@ -39,11 +39,10 @@ Supported pairs: English (US QWERTY) with each of Arabic (101), Hebrew
 ## Install
 
 ```
-pip install git+https://github.com/RealAoss/wrongkeys
+pip install wrongkeys
 ```
 
-The package is not published on a package index; install it from the
-repository as shown. It has no dependencies.
+It has no dependencies. The latest development version: `pip install git+https://github.com/RealAoss/wrongkeys`.
 
 ## Python API
 
